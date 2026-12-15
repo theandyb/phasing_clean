@@ -13,6 +13,13 @@ df_subj <- data.frame(id = 1:1000,
 list_het <- vector(mode = "list", length = 1000)
 list_error <- vector(mode = "list", length = 1000)
 
+total_errors <- list("beagle" = 0, "eagle" = 0, "shapeit" = 0)
+total_switches <- list("beagle" = 0, "eagle" = 0, "shapeit" = 0)
+total_flips <- list("beagle" = 0, "eagle" = 0, "shapeit" = 0)
+rare_errors <- list("beagle" = 0, "eagle" = 0, "shapeit" = 0)
+rare_switches <- list("beagle" = 0, "eagle" = 0, "shapeit" = 0)
+rare_flips <- list("beagle" = 0, "eagle" = 0, "shapeit" = 0)
+
 for(id in 1:1000){
     print(id)
     df_het <- load_het_sd(id)
@@ -122,6 +129,34 @@ for(id in 1:1000){
                                 mutate(id = id) %>%
                                 mutate(method = "shapeit", error_type = "flip"))
     prop_error <- left_join(prop_error, df_subj %>% select(id, pop), by=c("id" = "id"))
+
+    df_het <- df_het %>%
+        left_join(maf_df, by=c("pos" = "pos")) %>%
+        mutate(maf_class = case_when(
+            maf < 0.01 ~ "rare",
+            maf >= 0.01 & maf < 0.05 ~ "uncommon",
+            maf >= 0.05 ~ "common"
+        ))
+
+    total_errors["beagle"] <- total_errors[["beagle"]] + sum(df_het$beagle_switch) + sum(df_het$beagle_flip)
+    total_errors["eagle"] <- total_errors[["eagle"]] + sum(df_het$eagle_switch) + sum(df_het$eagle_flip)
+    total_errors["shapeit"] <- total_errors[["shapeit"]] + sum(df_het$shapeit_switch) + sum(df_het$shapeit_flip)
+    total_switches["beagle"] <- total_switches[["beagle"]] + sum(df_het$beagle_switch)
+    total_switches["eagle"] <- total_switches[["eagle"]] + sum(df_het$eagle_switch)
+    total_switches["shapeit"] <- total_switches[["shapeit"]] + sum(df_het$shapeit_switch)
+    total_flips["beagle"] <- total_flips[["beagle"]] + sum(df_het$beagle_flip)
+    total_flips["eagle"] <- total_flips[["eagle"]] + sum(df_het$eagle_flip)
+    total_flips["shapeit"] <- total_flips[["shapeit"]] + sum(df_het$shapeit_flip)
+    rare_errors["beagle"] <- rare_errors[["beagle"]] + sum(df_het$beagle_switch[df_het$maf < 0.01]) + sum(df_het$beagle_flip[df_het$maf < 0.01])
+    rare_errors["eagle"] <- rare_errors[["eagle"]] + sum(df_het$eagle_switch[df_het$maf < 0.01]) + sum(df_het$eagle_flip[df_het$maf < 0.01])
+    rare_errors["shapeit"] <- rare_errors[["shapeit"]] + sum(df_het$shapeit_switch[df_het$maf < 0.01]) + sum(df_het$shapeit_flip[df_het$maf < 0.01])
+    rare_switches["beagle"] <- rare_switches[["beagle"]] + sum(df_het$beagle_switch[df_het$maf < 0.01])
+    rare_switches["eagle"] <- rare_switches[["eagle"]] + sum(df_het$eagle_switch[df_het$maf < 0.01])
+    rare_switches["shapeit"] <- rare_switches[["shapeit"]] + sum(df_het$shapeit_switch[df_het$maf < 0.01])
+    rare_flips["beagle"] <- rare_flips[["beagle"]] + sum(df_het$beagle_flip[df_het$maf < 0.01])
+    rare_flips["eagle"] <- rare_flips[["eagle"]] + sum(df_het$eagle_flip[df_het$maf < 0.01])
+    rare_flips["shapeit"] <- rare_flips[["shapeit"]] + sum(df_het$shapeit_flip[df_het$maf < 0.01])
+ 
     list_error[[id]] <- prop_error
 }
 

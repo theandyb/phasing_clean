@@ -29,11 +29,12 @@ switch_summary <- function(pair_id, eagle_dir, beagle_dir, shapeit_dir, gc_conte
   switch_err_shapeit <- read_csv(paste0(shapeit_dir, "switch_", pair_id, ".csv"), show_col_types = FALSE) %>%
     mutate(bin_id = ceiling(pos_end / bin_size))
 
-  het_df <- read_tsv(paste0(paste0(het_loc_dir, "pair_", pair_id, "_het_loc.txt")),
-                     col_names = c("chr", "pos_start", "gt"), show_col_types = FALSE) %>%
-    select(chr, pos_start) %>%
-    mutate(pos_end = lead(pos_start)) %>%
-    drop_na()
+  # het_df <- read_tsv(paste0(paste0(het_loc_dir, "pair_", pair_id, "_het_loc.txt")),
+  #                    col_names = c("chr", "pos_start", "gt"), show_col_types = FALSE) %>%
+  #   select(chr, pos_start) %>%
+  #   mutate(pos_end = lead(pos_start)) %>%
+  #   drop_na()
+  het_df <- read_csv(paste0(het_loc_dir, "pair_", pair_id, ".csv"))
 
   switch_err_eagle <- switch_err_eagle %>%
     left_join({gc_content_1kb %>% select(bin_id, GC)}, by = "bin_id")
@@ -68,36 +69,36 @@ switch_summary <- function(pair_id, eagle_dir, beagle_dir, shapeit_dir, gc_conte
 
   # Append switch/flip locations to het_df
   het_df <- het_df %>%
-    mutate(beagle_switch = pos_start %in% {
+    mutate(beagle_switch = pos %in% {
       switch_err_beagle %>%
         filter(!is_flip) %>%
         pull(pos_start)},
-      beagle_flip = pos_start %in% {
+      beagle_flip = pos %in% {
         switch_err_beagle %>%
           filter(start_flip) %>%
           pull(pos_start)
       })
   het_df <- het_df %>%
-    mutate(eagle_switch = pos_start %in% {
+    mutate(eagle_switch = pos %in% {
       switch_err_eagle %>%
         filter(!is_flip) %>%
         pull(pos_start)},
-      eagle_flip = pos_start %in% {
+      eagle_flip = pos %in% {
         switch_err_eagle %>%
           filter(start_flip) %>%
           pull(pos_start)
       })
   het_df <- het_df %>%
-    mutate(shapeit_switch = pos_start %in% {
+    mutate(shapeit_switch = pos %in% {
       switch_err_shapeit %>%
         filter(!is_flip) %>%
         pull(pos_start)},
-      shapeit_flip = pos_start %in% {
+      shapeit_flip = pos %in% {
         switch_err_shapeit %>%
           filter(start_flip) %>%
           pull(pos_start)
       })
-  het_df$id <- 1:length(het_df$chr)
+  het_df$id <- 1:length(het_df$pos)
 
   # stats we want to pull
   n_switch_eagle <- length(switch_err_eagle$pos_start)
@@ -324,7 +325,7 @@ switch_summary <- function(pair_id, eagle_dir, beagle_dir, shapeit_dir, gc_conte
                     mean_hets_flip_beagle = mean_hets_flip_beagle,
                     mean_hets_flip_eagle = mean_hets_flip_eagle,
                     mean_hets_flip_shapeit = mean_hets_flip_shapeit,
-                    n_hets = length(het_df$pos_start)
+                    n_hets = length(het_df$pos)
   ))
 }
 

@@ -39,7 +39,8 @@ df_vcftools$subpop <- pair_info_df$POP
 par_size <- (2781479 - 10001) + (156030895 - 155701383)
 pd_size <- read_tsv("/net/snowwhite/home/beckandy/research/phasing_clean/output/switch_errors/het_loc/phased_size.txt",
                     col_names = c("id", "size"), show_col_types = FALSE) %>%
-  mutate(size_mb = (size - par_size) / 1e6)
+  mutate(size_mb = (size - par_size) / 1e6) %>%
+  distinct(id, size_mb)
 
 df_vcftools$size_mb <- pd_size$size_mb
 df_vcftools <- left_join(df_vcftools, n_het_cpg_df)
@@ -172,7 +173,7 @@ get_switch_summary <- function(het_loc_dir, beagle_switch_dir, eagle_switch_dir,
 }
 
 # get summary for range of sd
-get_all_summary <- function(het_loc_dir, beagle_switch_dir, eagle_switch_dir, shapeit_switch_dir, ids = 1:600){
+get_all_summary <- function(het_loc_dir, beagle_switch_dir, eagle_switch_dir, shapeit_switch_dir, ids = 1:1000){
   results <- vector(mode='list', length=length(ids))
 
   for(i in 1:length(ids)){

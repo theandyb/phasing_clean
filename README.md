@@ -1,6 +1,6 @@
 # Phasing Algorithm Evaluation with Synthetic Diploids
 
-This repository is an accompaniment to the paper ""
+This repository is an accompaniment to the paper "A benchmark of modern statistical phasing methods"
 
 ## Data included in this repository
 

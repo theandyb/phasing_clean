@@ -22,7 +22,7 @@ shapeit_dir="/net/snowwhite/home/beckandy/software/shapeit5/shapeit5"
 shapeit_map="${shapeit_dir}/resources/maps/b38/chrX.b38.gmap.gz"
 
 beagle_map="${base_dir}/data/ref_maps/beagle/plink.chrX.GRCh38.map"
-beagle_jar="/net/snowwhite/home/beckandy/bin/beagle.05May22.33a.jar"
+beagle_jar="/net/snowwhite/home/beckandy/bin/beagle.27Feb25.75f.jar"
 
 eagle_map="/net/snowwhite/home/beckandy/software/Eagle_v2.4.1/tables/genetic_map_hg38_withX.txt.gz"
 
@@ -110,19 +110,9 @@ $shapeit_dir/phase_common/bin/phase_common \
   --map $shapeit_map \
   --reference /tmp/andy_ref_${SLURM_ARRAY_TASK_ID}.bcf \
   --region chrX \
-  --filter-maf 0.001 \
-  --thread 4 \
-  --output /tmp/andy_scaffold_${SLURM_ARRAY_TASK_ID}.bcf \
-  --log test.log
-
-$shapeit_dir/phase_rare/bin/phase_rare \
-  --input /tmp/andy_input_${SLURM_ARRAY_TASK_ID}_test.vcf.gz \
-  --map $shapeit_map \
-  --scaffold /tmp/andy_scaffold_${SLURM_ARRAY_TASK_ID}.bcf \
-  --region chrX \
   --thread 4 \
   --output /tmp/andy_shapeit_${SLURM_ARRAY_TASK_ID}.bcf \
-  --log rare.log
+  --log test.log
 
 echo "SHAPEIT done"
 

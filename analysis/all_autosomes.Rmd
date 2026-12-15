@@ -1074,6 +1074,116 @@ for(i in c(as.character(1:22), "X")){
 
 ### Switches
 
+Odds ratio:
+
+```{r}
+get_lrt_p <- function(a, b, c, d) {
+  # Create the response matrix (Successes, Failures)
+  successes <- c(a, c)
+  failures <- c(b, d)
+  group <- factor(c("CpG", "nonCpG"))
+  
+  # Fit the full model (group matters) and the null model (group doesn't matter)
+  fit_full <- glm(cbind(successes, failures) ~ group, family = binomial)
+  fit_null <- glm(cbind(successes, failures) ~ 1, family = binomial)
+  
+  # Perform Likelihood Ratio Test (Analysis of Deviance)
+  lrt <- anova(fit_null, fit_full, test = "LRT")
+  return(lrt$`Pr(>Chi)`[2])
+}
+```
+
+
+```{r}
+df_switch <- df_all %>%
+  select(pair_id, SUPER, chrom, starts_with("n_other"), n_hets, n_het_cpg) %>%
+  mutate(beagle_a = n_other_cpg_beagle, 
+         beagle_b = n_het_cpg - n_other_cpg_beagle, 
+         beagle_c = n_other_beagle - n_other_cpg_beagle,
+         beagle_d = n_hets - n_het_cpg - (n_other_beagle - n_other_cpg_beagle),
+         eagle_a = n_other_cpg_eagle,
+         eagle_b = n_het_cpg - n_other_cpg_eagle,
+         eagle_c = n_other_eagle - n_other_cpg_eagle,
+         eagle_d = n_hets - n_het_cpg - (n_other_eagle - n_other_cpg_eagle),
+         shapeit_a = n_other_cpg_shapeit,
+         shapeit_b = n_het_cpg - n_other_cpg_shapeit,
+         shapeit_c = n_other_shapeit - n_other_cpg_shapeit,
+         shapeit_d = n_hets - n_het_cpg - (n_other_shapeit - n_other_cpg_shapeit)) %>%
+  rowwise() %>%
+  mutate(beagle_or = (beagle_a / beagle_c)/(beagle_b / beagle_d),
+         eagle_or = (eagle_a / eagle_c)/(eagle_b / eagle_d),
+         shapeit_or = (shapeit_a / shapeit_c)/(shapeit_b / shapeit_d)) %>%
+  select(pair_id, SUPER, chrom, beagle_or, eagle_or, shapeit_or) %>%
+  pivot_longer(beagle_or:shapeit_or, names_to = "Method", values_to = "odds_ratio") %>%
+  ungroup()
+
+df_switch_table <- df_all %>%
+  select(pair_id, SUPER, chrom, starts_with("n_other"), n_hets, n_het_cpg) %>%
+  mutate(beagle_a = n_other_cpg_beagle, 
+         beagle_b = n_het_cpg - n_other_cpg_beagle, 
+         beagle_c = n_other_beagle - n_other_cpg_beagle,
+         beagle_d = n_hets - n_het_cpg - (n_other_beagle - n_other_cpg_beagle),
+         eagle_a = n_other_cpg_eagle,
+         eagle_b = n_het_cpg - n_other_cpg_eagle,
+         eagle_c = n_other_eagle - n_other_cpg_eagle,
+         eagle_d = n_hets - n_het_cpg - (n_other_eagle - n_other_cpg_eagle),
+         shapeit_a = n_other_cpg_shapeit,
+         shapeit_b = n_het_cpg - n_other_cpg_shapeit,
+         shapeit_c = n_other_shapeit - n_other_cpg_shapeit,
+         shapeit_d = n_hets - n_het_cpg - (n_other_shapeit - n_other_cpg_shapeit)) %>%
+  group_by(chrom) %>%
+  summarize(beagle_a = sum(beagle_a),
+            beagle_b = sum(beagle_b),
+            beagle_c = sum(beagle_c),
+            beagle_d = sum(beagle_d),
+            eagle_a = sum(eagle_a),
+            eagle_b = sum(eagle_b),
+            eagle_c = sum(eagle_c),
+            eagle_d = sum(eagle_d),
+            shapeit_a = sum(shapeit_a),
+            shapeit_b = sum(shapeit_b),
+            shapeit_c = sum(shapeit_c),
+            shapeit_d = sum(shapeit_d))
+
+df_switch %>%
+  filter(chrom != "X") %>%
+  filter(odds_ratio > 0) %>%
+  summarize(mean_odds = mean(odds_ratio),
+            median_odds = median(odds_ratio))
+
+df_switch %>%
+  filter(chrom == "X") %>%
+  group_by(Method) %>%
+  summarise(mean_odds = mean(odds_ratio),
+            median_odds = median(odds_ratio))
+```
+
+Calculate Odds Ratios and p-values:
+
+```{r}
+results_beagle <- df_switch_table %>%
+  mutate(OR = (beagle_a / beagle_c)/(beagle_b / beagle_d),
+         p_value = mapply(get_lrt_p, beagle_a, beagle_b, beagle_c, beagle_d)) %>%
+  select(chrom, OR, p_value)
+
+results_eagle <- df_switch_table %>%
+  mutate(OR = (eagle_a / eagle_c)/(eagle_b / eagle_d),
+         p_value = mapply(get_lrt_p, eagle_a, eagle_b, eagle_c, eagle_d)) %>%
+  select(chrom, OR, p_value)
+
+results_shapeit <- df_switch_table %>%
+  mutate(OR = (shapeit_a / shapeit_c)/(shapeit_b / shapeit_d),
+         p_value = mapply(get_lrt_p, shapeit_a, shapeit_b, shapeit_c, shapeit_d)) %>%
+  select(chrom, OR, p_value)
+
+print(results_beagle, n = 23)
+print(results_eagle, n = 23)
+print(results_shapeit, n = 23)
+```
+
+
+Ratio of proportions:
+
 ```{r}
 df_all %>%
     filter(chrom == "1") %>%
@@ -1084,12 +1194,12 @@ df_all %>%
     pivot_longer(-SUPER, names_to = "Method", values_to = "enrich") %>%
     ggplot(aes(x = Method, y = enrich)) +
     geom_boxplot() +
-    ggtitle("Enrichment of Switches at CpG", paste0("Chromosome ", "X")) +
+    ggtitle("Enrichment of Switches at CpG", paste0("Chromosome ", "1")) +
     ylab("Enrichment") +
     geom_hline(yintercept = 1, colour = "red")
 
 df_all %>%
-    filter(chrom == "X") %>%
+    filter(chrom == "1") %>%
     mutate(Beagle = (n_flip_cpg_beagle / n_het_cpg)/(n_flip_beagle / n_hets),
            Eagle = (n_flip_cpg_eagle / n_het_cpg)/(n_flip_eagle / n_hets),
            SHAPEIT = (n_flip_cpg_shapeit / n_het_cpg)/(n_flip_shapeit / n_hets)) %>%
@@ -1097,7 +1207,7 @@ df_all %>%
     pivot_longer(-SUPER, names_to = "Method", values_to = "enrich") %>%
     ggplot(aes(x = Method, y = enrich)) +
     geom_boxplot() +
-    ggtitle("Enrichment of Flips at CpG", paste0("Chromosome ", "X")) +
+    ggtitle("Enrichment of Flips at CpG", paste0("Chromosome ", "1")) +
     ylab("Enrichment") +
     geom_hline(yintercept = 1, colour = "red") +
   facet_grid(cols = vars(SUPER)) +
@@ -1175,5 +1285,95 @@ for(i in c(as.character(1:22), "X") ){
     theme(axis.text.x = element_text(angle = 45, vjust = 1, hjust=1))
   print(p)
 }
+```
+
+### Flips
+
+Odds ratio:
+
+```{r}
+df_flip <- df_all %>%
+  select(pair_id, SUPER, chrom, starts_with("n_flip"), n_hets, n_het_cpg) %>%
+  mutate(beagle_a = n_flip_cpg_beagle, 
+         beagle_b = n_het_cpg - n_flip_cpg_beagle, 
+         beagle_c = n_flip_beagle - n_flip_cpg_beagle,
+         beagle_d = n_hets - n_het_cpg - (n_flip_beagle - n_flip_cpg_beagle),
+         eagle_a = n_flip_cpg_eagle,
+         eagle_b = n_het_cpg - n_flip_cpg_eagle,
+         eagle_c = n_flip_eagle - n_flip_cpg_eagle,
+         eagle_d = n_hets - n_het_cpg - (n_flip_eagle - n_flip_cpg_eagle),
+         shapeit_a = n_flip_cpg_shapeit,
+         shapeit_b = n_het_cpg - n_flip_cpg_shapeit,
+         shapeit_c = n_flip_shapeit - n_flip_cpg_shapeit,
+         shapeit_d = n_hets - n_het_cpg - (n_flip_shapeit - n_flip_cpg_shapeit)) %>%
+  rowwise() %>%
+  mutate(beagle_or = (beagle_a / beagle_c)/(beagle_b / beagle_d),
+         eagle_or = (eagle_a / eagle_c)/(eagle_b / eagle_d),
+         shapeit_or = (shapeit_a / shapeit_c)/(shapeit_b / shapeit_d)) %>%
+  select(pair_id, SUPER, chrom, beagle_or, eagle_or, shapeit_or) %>%
+  pivot_longer(beagle_or:shapeit_or, names_to = "Method", values_to = "odds_ratio") %>%
+  ungroup()
+
+df_flip_table <- df_all %>%
+  select(pair_id, SUPER, chrom, starts_with("n_flip"), n_hets, n_het_cpg) %>%
+  mutate(beagle_a = n_flip_cpg_beagle, 
+         beagle_b = n_het_cpg - n_flip_cpg_beagle, 
+         beagle_c = n_flip_beagle - n_flip_cpg_beagle,
+         beagle_d = n_hets - n_het_cpg - (n_flip_beagle - n_flip_cpg_beagle),
+         eagle_a = n_flip_cpg_eagle,
+         eagle_b = n_het_cpg - n_flip_cpg_eagle,
+         eagle_c = n_flip_eagle - n_flip_cpg_eagle,
+         eagle_d = n_hets - n_het_cpg - (n_flip_eagle - n_flip_cpg_eagle),
+         shapeit_a = n_flip_cpg_shapeit,
+         shapeit_b = n_het_cpg - n_flip_cpg_shapeit,
+         shapeit_c = n_flip_shapeit - n_flip_cpg_shapeit,
+         shapeit_d = n_hets - n_het_cpg - (n_flip_shapeit - n_flip_cpg_shapeit)) %>%
+  group_by(chrom) %>%
+  summarize(beagle_a = sum(beagle_a),
+            beagle_b = sum(beagle_b),
+            beagle_c = sum(beagle_c),
+            beagle_d = sum(beagle_d),
+            eagle_a = sum(eagle_a),
+            eagle_b = sum(eagle_b),
+            eagle_c = sum(eagle_c),
+            eagle_d = sum(eagle_d),
+            shapeit_a = sum(shapeit_a),
+            shapeit_b = sum(shapeit_b),
+            shapeit_c = sum(shapeit_c),
+            shapeit_d = sum(shapeit_d))
+
+df_flip %>%
+  filter(chrom != "X") %>%
+  summarize(mean_odds = mean(odds_ratio),
+            median_odds = median(odds_ratio))
+
+df_switch %>%
+  filter(chrom == "X") %>%
+  group_by(Method) %>%
+  summarise(mean_odds = mean(odds_ratio),
+            median_odds = median(odds_ratio))
+```
+
+Calculate Odds Ratios and p-values:
+
+```{r}
+results_beagle <- df_flip_table %>%
+  mutate(OR = (beagle_a / beagle_c)/(beagle_b / beagle_d),
+         p_value = mapply(get_lrt_p, beagle_a, beagle_b, beagle_c, beagle_d)) %>%
+  select(chrom, OR, p_value)
+
+results_eagle <- df_flip_table %>%
+  mutate(OR = (eagle_a / eagle_c)/(eagle_b / eagle_d),
+         p_value = mapply(get_lrt_p, eagle_a, eagle_b, eagle_c, eagle_d)) %>%
+  select(chrom, OR, p_value)
+
+results_shapeit <- df_flip_table %>%
+  mutate(OR = (shapeit_a / shapeit_c)/(shapeit_b / shapeit_d),
+         p_value = mapply(get_lrt_p, shapeit_a, shapeit_b, shapeit_c, shapeit_d)) %>%
+  select(chrom, OR, p_value)
+
+print(results_beagle, n = 23)
+print(results_eagle, n = 23)
+print(results_shapeit, n = 23)
 ```
 

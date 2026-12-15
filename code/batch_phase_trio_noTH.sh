@@ -31,7 +31,7 @@ base_dir="/net/snowwhite/home/beckandy/research/phasing_clean"
 shapeit_dir="/net/snowwhite/home/beckandy/software/shapeit5/shapeit5" #location where shapeit is compiled
 shapeit_map="${shapeit_dir}/resources/maps/b38/chr${chrom}.b38.gmap.gz"
 beagle_map="${base_dir}/data/ref_maps/beagle/plink.chr${chrom}.GRCh38.map"
-beagle_jar="/net/snowwhite/home/beckandy/bin/beagle.05May22.33a.jar" # location of beagle executive
+beagle_jar="/net/snowwhite/home/beckandy/bin/beagle.27Feb25.75f.jar"
 
 panel_vcf="${base_dir}/data/1kgp/chr${chrom}/chr${chrom}_phased_overlap_2504.bcf"
 phased_vcf="${base_dir}/data/1kgp/chr${chrom}/chr${chrom}_phased_overlap.bcf"
